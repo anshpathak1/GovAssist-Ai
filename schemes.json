@@ -1,0 +1,57 @@
+{
+  "education": [
+      {
+          "name": "Pradhan Mantri Vidya Lakshmi Karyakram",
+          "desc": "A portal for students seeking Education Loan.",
+          "eligibility": "Indian student securing admission in an educational program."
+      },
+      {
+          "name": "National Means-cum-Merit Scholarship",
+          "desc": "Scholarship to meritorious students of economically weaker sections.",
+          "eligibility": "Class VIII students with family income less than ₹3,50,000."
+      }
+  ],
+  "healthcare": [
+      {
+          "name": "Ayushman Bharat PM-JAY",
+          "desc": "Health insurance cover of up to ₹5 lakhs per family per year.",
+          "eligibility": "Poor and vulnerable families identified by SECC 2011 data."
+      },
+      {
+          "name": "Janani Suraksha Yojana",
+          "desc": "Safe motherhood intervention scheme.",
+          "eligibility": "Pregnant women below poverty line in low performing states."
+      }
+  ],
+  "agriculture": [
+      {
+          "name": "PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)",
+          "desc": "Income support of ₹6000/- per year in 3 equal installments.",
+          "eligibility": "Small and marginal farmer families with cultivable landholding."
+      },
+      {
+          "name": "Pradhan Mantri Fasal Bima Yojana",
+          "desc": "Crop insurance service against unpreventable natural risks.",
+          "eligibility": "All farmers growing notified crops in notified areas."
+      }
+  ],
+  "business": [
+      {
+          "name": "MUDRA Yojana",
+          "desc": "Loans up to ₹10 Lakhs for non-corporate, non-farm small/micro enterprises.",
+          "eligibility": "Any Indian citizen with a business plan for non-farm sector."
+      },
+      {
+          "name": "Stand-Up India",
+          "desc": "Bank loans between ₹10 lakh and ₹1 Crore to SC/ST or Women borrowers.",
+          "eligibility": "SC/ST and/or women entrepreneurs above 18 years of age."
+      }
+  ],
+  "housing": [
+      {
+          "name": "Pradhan Mantri Awas Yojana (Urban/Gramin)",
+          "desc": "Housing for all scheme providing pucca house with basic amenities.",
+          "eligibility": "Beneficiary family should not own a pucca house."
+      }
+  ]
+}

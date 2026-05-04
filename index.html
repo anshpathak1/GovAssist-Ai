@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GovAssist AI - Government Schemes & Eligibility</title>
+    <meta name="description" content="GovAssist AI helps you understand government schemes and eligibility criteria.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PDF.js for PDF extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <!-- jsPDF + html2canvas for PDF features -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-landmark-dome"></i>
+                    <h2>GovAssist AI</h2>
+                </div>
+                <button id="new-chat-btn" class="new-chat-btn" aria-label="New Chat">
+                    <i class="fa-solid fa-plus"></i> New Chat
+                </button>
+            </div>
+            <div class="recent-chats">
+                <div class="recent-chats-header">
+                    <h3>Recent Conversations</h3>
+                    <button id="clear-all-chats-btn" class="clear-all-btn" aria-label="Clear All History" title="Clear all chats"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+                <ul id="history-list">
+                    <li class="history-item active" style="position: relative;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                            <div style="display: flex; align-items: center; gap: 10px; overflow: hidden;">
+                                <i class="fa-regular fa-message"></i>
+                                <span class="chat-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Exploring Education</span>
+                            </div>
+                            <button class="history-options-btn" onclick="window.toggleChatMenu(event, this)">
+                                <i class="fa-solid fa-ellipsis"></i>
+                            </button>
+                        </div>
+                        <div class="history-context-menu">
+                            <button class="context-btn" style="color:#ff4d4d;" onclick="window.deleteChat(this)"><i class="fa-solid fa-trash-can"></i> Delete</button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+            <div class="sidebar-footer">
+                <!-- User Profile Card — click opens the profile panel -->
+                <div id="user-profile" class="user-profile hidden" title="View Profile & Features" style="cursor: pointer; align-items: center; padding: 12px; border-radius: 12px; transition: var(--transition-fast);">
+                    <div class="user-avatar" id="sidebar-avatar" style="width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.05);">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div class="user-info">
+                        <h4 id="display-name" style="margin: 0; font-size: 15px;">User Name</h4>
+                        <span style="font-size: 12px; color: var(--text-secondary);">Click to view profile</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Chat Area -->
+        <main class="chat-area">
+            <header class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="header-info">
+                    <h1>GovAssist AI</h1>
+                    <p>Your guide to government schemes and eligibility</p>
+                </div>
+                <div class="header-actions" style="display: flex; gap: 15px; align-items: center;">
+                    <select id="language-selector" style="padding: 6px; border-radius: 6px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); outline: none;">
+                        <option value="English">English</option>
+                        <option value="Hindi">हिंदी (Hindi)</option>
+                        <option value="Marathi">मराठी (Marathi)</option>
+                        <option value="Bengali">বাংলা (Bengali)</option>
+                        <option value="Telugu">తెలుగు (Telugu)</option>
+                        <option value="Tamil">தமிழ் (Tamil)</option>
+                        <option value="Gujarati">ગુજરાતી (Gujarati)</option>
+                        <option value="Kannada">ಕನ್ನಡ (Kannada)</option>
+                        <option value="Malayalam">മലയാളം (Malayalam)</option>
+                        <option value="Punjabi">ਪੰਜਾਬੀ (Punjabi)</option>
+                        <option value="Odia">ଓଡ଼ିଆ (Odia)</option>
+                        <option value="Urdu">اردو (Urdu)</option>
+                    </select>
+                    <button id="theme-toggle-btn" aria-label="Toggle Theme" title="Toggle Dark/Light Mode" style="background: transparent; border: none; color: var(--text-primary); font-size: 18px; cursor: pointer;">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
+                    <button id="admin-btn" aria-label="Admin Dashboard" title="Admin Dashboard" style="background: transparent; border: none; color: var(--text-primary); font-size: 18px; cursor: pointer;">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="chat-messages" id="chat-messages">
+                <!-- Welcome Message -->
+                <div class="message ai">
+                    <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                    <div class="message-content">
+                        <p>Welcome to <strong>GovAssist AI</strong>! I can help you find and understand various government schemes. To get started, please select a category you are interested in:</p>
+                        <div class="quick-replies">
+                            <button class="reply-btn" data-category="Education">Education</button>
+                            <button class="reply-btn" data-category="Healthcare">Healthcare</button>
+                            <button class="reply-btn" data-category="Agriculture">Agriculture</button>
+                            <button class="reply-btn" data-category="Business">Small Business</button>
+                            <button class="reply-btn" data-category="Housing">Housing</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-container">
+                <form id="chat-form" class="chat-form">
+                    <input type="text" id="user-input" placeholder="Type your message here..." autocomplete="off">
+                    <label for="pdf-upload" id="attach-btn" aria-label="Upload PDF" title="Upload Scheme PDF">
+                        <i class="fa-solid fa-paperclip"></i>
+                    </label>
+                    <input type="file" id="pdf-upload" accept="application/pdf" style="display: none;">
+                    
+                    <button type="button" id="mic-btn" aria-label="Use Microphone" title="Start Voice Input">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <button type="submit" id="send-btn" aria-label="Send Message">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+                <div class="input-footer">
+                    <p>GovAssist AI can make mistakes. Please verify critical information on official government portals.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Authentication Overlay -->
+    <div id="auth-overlay" class="auth-overlay">
+        <div class="auth-card">
+            <div class="auth-header">
+                <i class="fa-solid fa-landmark-dome auth-logo"></i>
+                <h2>GovAssist AI</h2>
+                <p>Please log in to continue</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button id="tab-login" class="auth-tab active">Log In</button>
+                <button id="tab-signup" class="auth-tab">Sign Up</button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+                <div class="form-group">
+                    <label for="login-email">Email Address</label>
+                    <input type="email" id="login-email" required placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="auth-btn">Log In</button>
+            </form>
+
+            <!-- Signup Form (Hidden by default) -->
+            <form id="signup-form" class="auth-form hidden">
+                <div class="form-group">
+                    <label for="signup-name">Full Name</label>
+                    <input type="text" id="signup-name" required placeholder="John Doe">
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email Address</label>
+                    <input type="email" id="signup-email" required placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="auth-btn">Sign Up</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Profile Edit Overlay -->
+    <div id="profile-overlay" class="auth-overlay" style="opacity: 0; pointer-events: none; z-index: 10000;">
+        <div class="auth-card" style="text-align: center;">
+            <div class="auth-header" style="margin-bottom: 20px;">
+                <h3 style="margin-bottom: 15px; color: var(--text-primary);">Edit Profile</h3>
+                <div style="position: relative; display: inline-block; cursor: pointer;" id="profile-avatar-container" title="Change Avatar">
+                    <img id="modal-avatar-preview" src="" alt="Avatar" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; display: none; margin: 0 auto; border: 2px solid var(--accent-orange);">
+                    <div id="modal-avatar-placeholder" style="width: 80px; height: 80px; border-radius: 50%; background: rgba(0,0,0,0.05); display: flex; align-items: center; justify-content: center; font-size: 32px; color: var(--text-secondary); margin: 0 auto; border: 2px solid transparent;">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div style="position: absolute; bottom: 0; right: 0; background: var(--accent-orange); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; border: 2px solid #fff;">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                </div>
+                <input type="file" id="avatar-upload" accept="image/*" style="display: none;">
+                <p style="font-size: 13px; color: var(--accent-orange); cursor: pointer; margin-top: 12px; font-weight: 500;" id="random-avatar-btn"><i class="fa-solid fa-dice"></i> Random Avatar</p>
+            </div>
+            
+            <div class="form-group" style="text-align: left; margin-bottom: 20px;">
+                <label for="edit-profile-name">Display Name</label>
+                <input type="text" id="edit-profile-name" placeholder="Your Name" style="width: 100%; box-sizing: border-box;">
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button id="save-profile-btn" class="auth-btn" style="flex: 1;">Save Changes</button>
+                <button id="close-profile-btn" class="auth-btn" style="flex: 1; background: transparent; border: 1px solid var(--border-color); color: var(--text-primary);">Cancel</button>
+            </div>
+            
+            <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button id="logout-btn" class="auth-btn" style="background: #ef4444; border-color: #ef4444; color: white;">Log Out</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Overlay -->
+    <div id="admin-overlay" class="auth-overlay hidden" style="opacity: 0; pointer-events: none; z-index: 10001; align-items: flex-start; padding-top: 40px; overflow-y: auto;">
+        <div class="auth-card" style="width: 800px; max-width: 95%; margin-bottom: 40px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+                <h2 style="color: var(--text-primary); margin: 0;"><i class="fa-solid fa-screwdriver-wrench"></i> Admin Dashboard</h2>
+                <button id="close-admin-btn" style="background: transparent; border: none; font-size: 20px; cursor: pointer; color: var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+            </div>
+            
+            <div style="margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <p style="color: var(--text-secondary); margin: 0;">Manage your knowledge base (Teacher/Admin access)</p>
+                <button id="add-new-scheme-btn" class="auth-btn" style="width: auto; padding: 8px 16px; margin: 0;">+ Add New Scheme</button>
+            </div>
+            
+            <div id="admin-scheme-form-container" class="hidden" style="background: rgba(0,0,0,0.02); padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border-color);">
+                <h3 id="admin-form-title" style="margin-top: 0; margin-bottom: 15px;">Add New Scheme</h3>
+                <input type="hidden" id="admin-scheme-id">
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Scheme Name</label>
+                    <input type="text" id="admin-scheme-name" placeholder="E.g. PM-KISAN" style="width: 100%; box-sizing: border-box;">
+                </div>
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Category / Domain</label>
+                    <input type="text" id="admin-scheme-category" placeholder="E.g. Agriculture" style="width: 100%; box-sizing: border-box;">
+                </div>
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Applicable State (Optional)</label>
+                    <input type="text" id="admin-scheme-state" placeholder="E.g. Haryana (Leave blank for national)" style="width: 100%; box-sizing: border-box;">
+                </div>
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Description</label>
+                    <textarea id="admin-scheme-desc" rows="3" placeholder="Overview of the scheme..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--text-primary); font-family: var(--font-family); outline: none;"></textarea>
+                </div>
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Eligibility Criteria</label>
+                    <textarea id="admin-scheme-eligibility" rows="3" placeholder="Who can apply?..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--text-primary); font-family: var(--font-family); outline: none;"></textarea>
+                </div>
+                
+                <div class="form-group" style="text-align: left;">
+                    <label>Application Process</label>
+                    <textarea id="admin-scheme-process" rows="3" placeholder="Step-by-step how to apply..." style="width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; background: transparent; color: var(--text-primary); font-family: var(--font-family); outline: none;"></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button id="save-scheme-btn" class="auth-btn" style="flex: 1;">Save Scheme</button>
+                    <button id="cancel-scheme-btn" class="auth-btn" style="flex: 1; background: transparent; border: 1px solid var(--border-color); color: var(--text-primary);">Cancel</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 15px; position: relative;">
+                <input type="text" id="admin-search-input" placeholder="Search schemes by name or category..." style="width: 100%; padding: 10px 15px 10px 35px; border-radius: 8px; border: 1px solid var(--border-color); background: rgba(0,0,0,0.02); color: var(--text-primary); font-family: var(--font-family); outline: none;">
+                <i class="fa-solid fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-secondary);"></i>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;" id="admin-schemes-table">
+                    <thead>
+                        <tr style="border-bottom: 2px solid var(--border-color);">
+                            <th style="padding: 12px 10px; color: var(--text-secondary); font-weight: 600;">Name</th>
+                            <th style="padding: 12px 10px; color: var(--text-secondary); font-weight: 600;">Category</th>
+                            <th style="padding: 12px 10px; color: var(--text-secondary); font-weight: 600; text-align: right;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-table-body">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="schemes_db.js"></script>
+    <script src="app.js"></script>
+
+    <!-- ===== FEATURE MODALS ===== -->
+
+    <!-- Feature 1: Profile Panel (includes all shortcuts + bookmarks) -->
+    <div id="profile-builder-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30000; align-items:flex-start; justify-content:center; overflow-y:auto; padding:30px 0;">
+        <div class="modal-card">
+            <button onclick="document.getElementById('profile-builder-overlay').style.display='none'" style="position:absolute;top:12px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+
+            <!-- Profile Header with Avatar Picker -->
+            <div style="display:flex; align-items:center; gap:18px; margin-bottom:24px;">
+                <!-- Avatar with click-to-change -->
+                <div style="position:relative; flex-shrink:0;">
+                    <div id="modal-avatar" onclick="document.getElementById('avatar-upload-input').click()" title="Click to upload from gallery"
+                        style="width:72px;height:72px;border-radius:50%;background:var(--accent-orange);display:flex;align-items:center;justify-content:center;font-size:28px;color:white;cursor:pointer;overflow:hidden;border:3px solid var(--accent-orange);transition:opacity 0.2s;"
+                        onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <!-- Camera overlay icon -->
+                    <div onclick="document.getElementById('avatar-upload-input').click()" title="Upload photo"
+                        style="position:absolute;bottom:2px;right:2px;width:22px;height:22px;background:var(--accent-orange);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;border:2px solid white;pointer-events:none;">
+                        <i class="fa-solid fa-camera" style="font-size:10px;color:white;"></i>
+                    </div>
+                    <!-- Hidden file input -->
+                    <input type="file" id="avatar-upload-input" accept="image/*" style="display:none;" onchange="window.handleAvatarUpload(event)">
+                </div>
+                <!-- Name + subtitle + avatar buttons -->
+                <div style="flex:1; min-width:0;">
+                    <h2 style="margin:0 0 2px; color:var(--text-primary); font-size:20px;" id="modal-display-name">User Name</h2>
+                    <span style="font-size:12px; color:var(--text-secondary);">Manage your profile and features</span>
+                    <div style="display:flex; gap:8px; margin-top:10px;">
+                        <button onclick="document.getElementById('avatar-upload-input').click()"
+                            style="padding:6px 12px; border-radius:20px; border:1px solid var(--border-color); background:transparent; color:var(--text-primary); font-size:12px; font-family:var(--font-family); cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;"
+                            onmouseover="this.style.borderColor='var(--accent-orange)'; this.style.color='var(--accent-orange)'"
+                            onmouseout="this.style.borderColor='var(--border-color)'; this.style.color='var(--text-primary)'">
+                            <i class="fa-solid fa-upload" style="font-size:11px;"></i> Upload Photo
+                        </button>
+                        <button onclick="window.randomAvatar()"
+                            style="padding:6px 12px; border-radius:20px; border:1px solid var(--border-color); background:transparent; color:var(--text-primary); font-size:12px; font-family:var(--font-family); cursor:pointer; display:flex; align-items:center; gap:6px; transition:all 0.2s;"
+                            onmouseover="this.style.borderColor='var(--accent-orange)'; this.style.color='var(--accent-orange)'"
+                            onmouseout="this.style.borderColor='var(--border-color)'; this.style.color='var(--text-primary)'">
+                            <i class="fa-solid fa-shuffle" style="font-size:11px;"></i> Random Avatar
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Feature Shortcuts -->
+            <p style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-secondary); margin:0 0 10px;">Quick Access</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:24px;">
+                <button id="bookmarks-btn" class="profile-action-btn"><i class="fa-solid fa-bookmark"></i> All Bookmarks</button>
+                <button id="map-explorer-btn" class="profile-action-btn"><i class="fa-solid fa-map"></i> State Explorer</button>
+                <button id="export-chat-btn" class="profile-action-btn"><i class="fa-solid fa-file-pdf"></i> Export Chat PDF</button>
+            </div>
+
+            <!-- My Bookmarks Section -->
+            <p style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-secondary); margin:0 0 10px;"><i class="fa-solid fa-bookmark" style="color:var(--accent-orange);"></i> My Bookmarks</p>
+            <div id="bookmarks-panel-list" style="max-height:160px; overflow-y:auto; border:1px solid var(--border-color); border-radius:10px; padding:8px; margin-bottom:24px;">
+                <p style="font-size:13px; color:var(--text-secondary); padding:8px;">No bookmarks yet.</p>
+            </div>
+
+            <!-- Divider -->
+            <hr style="border:none; border-top:1px solid var(--border-color); margin:0 0 20px;">
+
+            <!-- Edit Profile Form -->
+            <p style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--text-secondary); margin:0 0 14px;"><i class="fa-solid fa-id-card" style="color:var(--accent-orange);"></i> Edit Eligibility Profile</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                <div class="form-group" style="text-align:left;margin:0;"><label>Full Name</label><input id="pb-name" type="text" placeholder="Your Name" style="width:100%;box-sizing:border-box;"></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Age</label><input id="pb-age" type="number" min="1" max="120" placeholder="25" style="width:100%;box-sizing:border-box;"></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Gender</label><select id="pb-gender" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:transparent;color:var(--text-primary);outline:none;"><option>Male</option><option>Female</option><option>Other</option></select></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>State</label><select id="pb-state" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:transparent;color:var(--text-primary);outline:none;"><option>Andhra Pradesh</option><option>Assam</option><option>Bihar</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Other</option></select></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Annual Income (₹)</label><input id="pb-income" type="number" min="0" placeholder="250000" style="width:100%;box-sizing:border-box;"></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Occupation</label><input id="pb-occupation" type="text" placeholder="Farmer / Student / etc." style="width:100%;box-sizing:border-box;"></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Category (Caste)</label><select id="pb-category" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:transparent;color:var(--text-primary);outline:none;"><option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></div>
+                <div class="form-group" style="text-align:left;margin:0;"><label>Education Level</label><select id="pb-education" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border-color);border-radius:8px;background:transparent;color:var(--text-primary);outline:none;"><option>Below 10th</option><option>10th Pass</option><option>12th Pass</option><option>Graduate</option><option>Post Graduate</option><option>Doctorate</option></select></div>
+            </div>
+            <button onclick="window.saveUserProfile()" class="auth-btn" style="width:100%;margin-top:20px;"><i class="fa-solid fa-save"></i> Save Profile</button>
+            <button onclick="document.getElementById('profile-builder-overlay').style.display='none'; document.getElementById('logout-btn').click();" style="width:100%; margin-top:10px; padding:12px; border-radius:10px; border:1px solid #ef4444; background:transparent; color:#ef4444; font-family:var(--font-family); font-size:15px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:all 0.2s;" onmouseover="this.style.background='rgba(239,68,68,0.08)'" onmouseout="this.style.background='transparent'"><i class="fa-solid fa-right-from-bracket"></i> Log Out</button>
+        </div>
+    </div>
+
+    <!-- Feature 2: Scheme Comparison Modal -->
+    <div id="comparison-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30000; align-items:flex-start; justify-content:center; overflow-y:auto; padding:30px 0;">
+        <div class="modal-card" style="max-width:900px;">
+            <button onclick="document.getElementById('comparison-overlay').style.display='none'" style="position:absolute;top:12px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+            <h2 style="margin:0 0 20px; color:var(--text-primary);"><i class="fa-solid fa-code-compare" style="color:var(--accent-orange);"></i> Scheme Comparison</h2>
+            <div id="comparison-table-container" style="overflow-x:auto;"></div>
+        </div>
+    </div>
+
+    <!-- Feature 3: Bookmarks / Deadline Tracker -->
+    <div id="bookmarks-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30000; align-items:center; justify-content:center; overflow-y:auto; padding:30px 0;">
+        <div class="modal-card" style="max-width:680px;">
+            <button onclick="document.getElementById('bookmarks-overlay').style.display='none'" style="position:absolute;top:12px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+            <h2 style="margin:0 0 6px; color:var(--text-primary);"><i class="fa-solid fa-bookmark" style="color:var(--accent-orange);"></i> Bookmarked Schemes</h2>
+            <p style="color:var(--text-secondary);margin:0 0 20px;font-size:14px;">Your saved schemes and deadline tracker.</p>
+            <div id="bookmarks-list-container"></div>
+        </div>
+    </div>
+
+    <!-- Feature 4: State Map Explorer -->
+    <div id="map-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30000; align-items:center; justify-content:center; overflow-y:auto; padding:30px 0;">
+        <div class="modal-card" style="max-width:800px;">
+            <button onclick="document.getElementById('map-overlay').style.display='none'" style="position:absolute;top:12px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+            <h2 style="margin:0 0 6px; color:var(--text-primary);"><i class="fa-solid fa-map" style="color:var(--accent-orange);"></i> State-Wise Scheme Explorer</h2>
+            <p style="color:var(--text-secondary);margin:0 0 20px;font-size:14px;">Select a state to explore available schemes.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;" id="state-btn-grid"></div>
+            <div id="state-schemes-result"></div>
+        </div>
+    </div>
+
+
+    <!-- Feature 10: Nearest CSC Locator -->
+    <div id="locator-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:30000; align-items:center; justify-content:center;">
+        <div class="modal-card" style="max-width:600px;">
+            <button onclick="document.getElementById('locator-overlay').style.display='none'" style="position:absolute;top:12px;right:14px;background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text-secondary);"><i class="fa-solid fa-times"></i></button>
+            <h2 style="margin:0 0 6px; color:var(--text-primary);"><i class="fa-solid fa-location-dot" style="color:var(--accent-orange);"></i> Find Assistance Near You</h2>
+            <p style="color:var(--text-secondary);margin:0 0 20px;font-size:14px;">Locating nearby Common Service Centres (CSC) and government offices.</p>
+            <div id="locator-map-container" style="width:100%;height:380px;border-radius:10px;overflow:hidden;"></div>
+            <p style="font-size:12px;color:var(--text-secondary);margin-top:10px;">Powered by OpenStreetMap. Data may not be exhaustive.</p>
+        </div>
+    </div>
+
+    <!-- Floating Compare Bar -->
+    <div id="compare-bar" style="display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--accent-orange); color:white; padding:12px 24px; border-radius:50px; z-index:19000; box-shadow:0 4px 20px rgba(0,0,0,0.3); display:none; align-items:center; gap:14px; font-size:14px; font-weight:600;">
+        <span id="compare-bar-text">0 schemes selected</span>
+        <button onclick="window.openComparison()" style="background:white; color:var(--accent-orange); border:none; padding:6px 14px; border-radius:20px; cursor:pointer; font-weight:700;">Compare Now</button>
+        <button onclick="window.clearComparison()" style="background:transparent;border:none;color:white;cursor:pointer;font-size:16px;"><i class="fa-solid fa-times"></i></button>
+    </div>
+    <!-- Share Toast Notification -->
+    <div id="share-toast"><i class="fa-solid fa-check-circle" style="color:#22c55e;"></i> <span id="share-toast-msg">Link copied to clipboard!</span></div>
+
+    <!-- ===== CUSTOM CONFIRM MODAL (replaces browser confirm/alert) ===== -->
+    <div id="custom-modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:99999; align-items:center; justify-content:center; backdrop-filter:blur(6px);">
+        <div id="custom-modal-box">
+            <h3 id="custom-modal-title"></h3>
+            <p id="custom-modal-message"></p>
+            <div class="custom-modal-actions">
+                <button id="custom-modal-cancel" class="custom-modal-btn-cancel">Cancel</button>
+                <button id="custom-modal-confirm" class="custom-modal-btn-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CUSTOM TOAST NOTIFICATION ===== -->
+    <div id="custom-toast"></div>
+
+    <style>
+        /* ── Modal Box ───────────────────────────────────────────────── */
+        #custom-modal-box {
+            background: var(--bg-sidebar, #ffffff);
+            border: 1px solid var(--border-color, rgba(0,0,0,0.08));
+            border-radius: 16px;
+            padding: 28px 28px 22px;
+            max-width: 380px;
+            width: 90%;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+            animation: modalPop 0.18s ease;
+        }
+        #custom-modal-title {
+            margin: 0 0 8px;
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary, #1e293b);
+            font-family: var(--font-family, 'Outfit', sans-serif);
+        }
+        #custom-modal-message {
+            margin: 0 0 22px;
+            font-size: 14px;
+            color: var(--text-secondary, #64748b);
+            line-height: 1.55;
+            font-family: var(--font-family, 'Outfit', sans-serif);
+        }
+        .custom-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .custom-modal-btn-cancel {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color, rgba(0,0,0,0.1));
+            background: transparent;
+            color: var(--text-primary, #1e293b);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: var(--font-family, 'Outfit', sans-serif);
+            transition: background 0.15s;
+        }
+        .custom-modal-btn-cancel:hover {
+            background: rgba(0,0,0,0.05);
+        }
+        body[data-theme="dark"] .custom-modal-btn-cancel:hover {
+            background: rgba(255,255,255,0.08);
+        }
+        .custom-modal-btn-confirm {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: none;
+            background: #ef4444;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: var(--font-family, 'Outfit', sans-serif);
+            transition: opacity 0.15s, transform 0.15s;
+        }
+        .custom-modal-btn-confirm:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        /* ── Toast ───────────────────────────────────────────────────── */
+        #custom-toast {
+            display: none;
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-sidebar, #ffffff);
+            color: var(--text-primary, #1e293b);
+            border: 1px solid var(--border-color, rgba(0,0,0,0.08));
+            padding: 12px 22px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: var(--font-family, 'Outfit', sans-serif);
+            z-index: 99998;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+            max-width: 420px;
+            text-align: center;
+            border-left-width: 4px;
+        }
+
+        /* Dark mode: deeper backgrounds for better contrast */
+        body[data-theme="dark"] #custom-modal-box {
+            background: #1e293b;
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        }
+        body[data-theme="dark"] #custom-toast {
+            background: #1e293b;
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        /* ── Animations ──────────────────────────────────────────────── */
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.93); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(-50%) translateY(12px); }
+            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+        }
+    </style>
+
+
+</body>
+</html>
