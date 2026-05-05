@@ -524,6 +524,107 @@ p {
     border-color: rgba(249, 115, 22, 0.3);
 }
 
+/* ========================================================================
+   Application Guide — shown after Eligible verdict
+   ======================================================================== */
+.application-guide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+    .application-guide { grid-template-columns: 1fr; }
+}
+
+.guide-section {
+    border-radius: 12px;
+    padding: 16px 18px;
+    border: 1px solid var(--border-color);
+    transition: box-shadow 0.2s;
+}
+
+.guide-section:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+
+.steps-section {
+    background: rgba(34, 197, 94, 0.04);
+    border-left: 4px solid #22c55e;
+}
+
+.docs-section {
+    background: rgba(59, 130, 246, 0.04);
+    border-left: 4px solid #3b82f6;
+}
+
+.guide-section h4 {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary) !important;
+}
+
+.steps-section h4 i { color: #22c55e; }
+.docs-section h4 i  { color: #3b82f6; }
+
+.guide-steps {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.guide-steps li {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.guide-steps li:last-child { border-bottom: none; }
+
+.guide-docs {
+    margin: 0;
+    padding-left: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.guide-docs li {
+    font-size: 13px;
+    color: var(--text-primary);
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(59, 130, 246, 0.06);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.guide-docs li::before {
+    content: "📄";
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+/* Dark mode tweaks */
+body[data-theme="dark"] .steps-section {
+    background: rgba(34, 197, 94, 0.07);
+}
+body[data-theme="dark"] .docs-section {
+    background: rgba(59, 130, 246, 0.07);
+}
+body[data-theme="dark"] .guide-docs li {
+    background: rgba(59, 130, 246, 0.12);
+}
+
 /* Quick Replies */
 .quick-replies {
     display: flex;

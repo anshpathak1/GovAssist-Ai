@@ -75,6 +75,84 @@ Formatting Rules (STRICT):
 }
 
 
+/**
+ * Fetches a scheme-specific, step-by-step application guide + required documents
+ * from Gemini AI and returns an HTML string ready for embedding.
+ * @param {string} schemeName - Full name of the government scheme
+ * @returns {Promise<string>} - HTML-formatted guide
+ */
+async function fetchApplicationGuide(schemeName) {
+    const prompt = `You are GovAssist AI. A user has been found ELIGIBLE for the Indian government scheme: "${schemeName}".
+
+Provide a clear, practical guide with TWO sections:
+1. Step-by-Step Application Procedure (numbered list of 5-8 specific steps for THIS scheme, including portal URLs if known)
+2. Required Documents (bullet list of documents needed to apply)
+
+Formatting rules:
+- Respond ONLY with clean HTML for embedding in a chat UI
+- Use this structure exactly:
+  <div class="application-guide">
+    <div class="guide-section steps-section">
+      <h4><i class="fa-solid fa-list-ol"></i> Step-by-Step Application</h4>
+      <ol class="guide-steps">...numbered steps...</ol>
+    </div>
+    <div class="guide-section docs-section">
+      <h4><i class="fa-solid fa-file-lines"></i> Required Documents</h4>
+      <ul class="guide-docs">...document items...</ul>
+    </div>
+  </div>
+- Each <li> in steps should be a concrete, actionable instruction
+- Each <li> in documents should name the exact document
+- NEVER add markdown, backticks, or extra prose outside the div
+- Keep each step concise (1-2 sentences max)`;
+
+    try {
+        const requestBody = {
+            system_instruction: { parts: [{ text: 'You are GovAssist AI, expert on Indian government schemes.' }] },
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.2, maxOutputTokens: 800 }
+        };
+        const response = await fetch(GEMINI_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(requestBody)
+        });
+        if (!response.ok) throw new Error(`API ${response.status}`);
+        const data = await response.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return raw.replace(/```html/g, '').replace(/```/g, '').trim();
+    } catch (err) {
+        console.error('fetchApplicationGuide failed:', err);
+        // Fallback generic guide
+        return `<div class="application-guide">
+            <div class="guide-section steps-section">
+                <h4><i class="fa-solid fa-list-ol"></i> Step-by-Step Application</h4>
+                <ol class="guide-steps">
+                    <li>Visit the official government portal for the scheme's managing department.</li>
+                    <li>Register or log in using your Aadhaar card and linked mobile number.</li>
+                    <li>Search for <strong>${schemeName}</strong> and open the application form.</li>
+                    <li>Fill in all personal, financial, and occupation details accurately.</li>
+                    <li>Upload scanned copies of the required documents.</li>
+                    <li>Review and submit the form — note your Application Reference Number.</li>
+                    <li>Track your application status on the portal using your reference number.</li>
+                </ol>
+            </div>
+            <div class="guide-section docs-section">
+                <h4><i class="fa-solid fa-file-lines"></i> Required Documents</h4>
+                <ul class="guide-docs">
+                    <li>Aadhaar Card (Applicant)</li>
+                    <li>Bank Account Passbook / Cancelled Cheque</li>
+                    <li>Income Certificate (from competent authority)</li>
+                    <li>Caste Certificate (if applicable)</li>
+                    <li>Residence / Domicile Proof</li>
+                    <li>Passport-size Photograph</li>
+                    <li>Mobile number linked to Aadhaar</li>
+                </ul>
+            </div>
+        </div>`;
+    }
+}
+
 // ============================================================
 // CUSTOM DIALOG HELPERS (replaces native confirm / alert)
 // ============================================================
@@ -1704,13 +1782,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     resultHtml += `<div style="padding:12px;background:rgba(34,197,94,0.1);border-left:4px solid #22c55e;border-radius:8px;margin-bottom:16px;">
                         <p style="color:#16a34a;font-weight:600;margin:0;"><i class="fa-solid fa-circle-check"></i> Great news! You appear to be eligible based on the details provided.</p>
                     </div>`;
-                    resultHtml += `<h4>How to Apply</h4><ol>
-                        <li>Visit the official government portal for the respective department.</li>
-                        <li>Check if you meet all eligibility criteria.</li>
-                        <li>Register yourself using your Aadhaar card and mobile number.</li>
-                        <li>Fill out the online application form and upload necessary documents.</li>
-                        <li>Submit and note your application reference number.</li>
-                    </ol>`;
+
+                    // Fetch Gemini-powered application guide
+                    const guideHtml = await fetchApplicationGuide(scheme.name);
+                    resultHtml += guideHtml;
+
+                    resultHtml += `
+                        <div style="margin-top:16px;">
+                            <button onclick="window.generateChecklistPDF('${scheme.name.replace(/'/g, "\\'")}')"
+                                class="auth-btn" style="width:auto;margin:0;padding:8px 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px;">
+                                <i class="fa-solid fa-file-pdf"></i> Download Checklist PDF
+                            </button>
+                        </div>`;
                 } else {
                     resultHtml += `<div style="padding:12px;background:rgba(239,68,68,0.1);border-left:4px solid #ef4444;border-radius:8px;margin-bottom:16px;">
                         <p style="color:#dc2626;font-weight:600;margin:0;"><i class="fa-solid fa-circle-xmark"></i> You may not meet all eligibility criteria.</p>
@@ -1932,24 +2015,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 
             } else {
                 responseHtml += `<div style="background: rgba(34, 197, 94, 0.1); border-left: 4px solid #22c55e; padding: 12px; margin-bottom: 15px; border-radius: 0 8px 8px 0;">
-                    <p style="color: #22c55e; margin:0; font-weight: 600;">Great news! You appear to be eligible based on the details provided.</p>
+                    <p style="color: #22c55e; margin:0; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Great news! You appear to be eligible based on the details provided.</p>
                 </div>`;
-                
-                responseHtml += `<h3>How to Apply</h3>`;
-                let steps = scheme.process || scheme.application_process || scheme.applicationProcess;
-                if (steps) {
-                    responseHtml += `<p style="white-space: pre-wrap;">${steps}</p>`;
-                } else {
-                    responseHtml += `
-                        <ol>
-                            <li>Visit the official government portal for the respective department.</li>
-                            <li>Check if you meet all eligibility criteria.</li>
-                            <li>Register yourself using your Aadhaar card and mobile number.</li>
-                            <li>Fill out the online application form and upload necessary documents.</li>
-                            <li>Submit and note your application reference number.</li>
-                        </ol>
-                    `;
-                }
+
+                // Fetch Gemini-powered step-by-step guide + required documents
+                const guideHtml = await fetchApplicationGuide(scheme.name);
+                responseHtml += guideHtml;
+
+                responseHtml += `
+                    <div style="margin-top:16px;">
+                        <button onclick="window.generateChecklistPDF('${scheme.name.replace(/'/g, "\\'")}')"
+                            class="auth-btn" style="width:auto;margin:0;padding:8px 16px;font-size:13px;display:inline-flex;align-items:center;gap:6px;">
+                            <i class="fa-solid fa-file-pdf"></i> Download Checklist PDF
+                        </button>
+                    </div>`;
             }
             
             typingDiv.remove();
